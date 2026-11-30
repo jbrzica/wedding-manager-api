@@ -2,11 +2,9 @@
 
 Web aplikacija za fotografe vjenčanja: vjenčanja po datumima, mladenci, raspored dana, ekipa, paketi, uplate i zarada po vjenčanju, te online rezervacija termina za kratka fotografiranja (npr. božićno).
 
-**Uživo:** [app.brzicaweddings.com](https://app.brzicaweddings.com). Svakodnevno je koristi obiteljski fotografski studio: u njoj su svi ugovori za vjenčanja 2027. i 2028., a klijenti preko nje sami rezerviraju termine za božićno fotografiranje.
+Aplikacija radi na [app.brzicaweddings.com](https://app.brzicaweddings.com) i koristi je naš obiteljski fotografski studio. U njoj su svi ugovori za vjenčanja 2027. i 2028., a klijenti preko nje sami rezerviraju termine za božićno fotografiranje. Prije toga su se vjenčanja vodila na papiru, a termini dogovarali porukama.
 
-Projekt je nastao iz stvarne potrebe obiteljskog posla: vjenčanja su se vodila na papiru, a termini za fotografiranja preko poruka.
-
-Aplikacija je razvijena uz AI asistenta (Claude Code); moja uloga su zahtjevi s korisnicima, odluke o funkcionalnostima, testiranje u stvarnoj upotrebi, objava i održavanje. Na ovom kodu učim Javu i Spring Boot.
+Razvijao sam je uz AI asistenta (Claude Code). Moj dio posla su zahtjevi s korisnicima, odluke o tome što aplikacija radi, testiranje u stvarnoj upotrebi, objava i održavanje. Na ovom kodu sada učim Javu i Spring Boot.
 
 ## Što aplikacija radi
 
@@ -39,7 +37,7 @@ Aplikacija je razvijena uz AI asistenta (Claude Code); moja uloga su zahtjevi s 
 Preglednik / mobitel (Angular PWA)
         │  HTTPS, JSON, JWT
         ▼
-Spring Boot  ──── PostgreSQL (Flyway migracije V1–V14)
+Spring Boot  ──── PostgreSQL (Flyway migracije V1 do V14)
    │    │
    │    └── Brevo (mailovi: šifre, pozivi, potvrde rezervacija)
    └── Angular build se poslužuje iz istog servisa
@@ -195,7 +193,7 @@ Sve greške vraćaju isti oblik:
 | GET / POST | `/api/javno/otkazivanje/{kod}` | Javno: pregled i otkazivanje linkom iz maila |
 
 Kako je riješeno:
-- **Isti termin ne mogu rezervirati dvije osobe**, ni ako kliknu u istoj sekundi: djelomični jedinstveni indeks u bazi `(dogadjaj_id, datum, vrijeme) WHERE otkazano IS NULL`. Drugi upis baza odbije, a aplikacija vrati 409 i poruku da odabere drugo vrijeme. Otkazani termin se odmah oslobađa.
+- Isti termin ne mogu rezervirati dvije osobe, ni ako kliknu u istoj sekundi. Za to je zadužen djelomični jedinstveni indeks u bazi `(dogadjaj_id, datum, vrijeme) WHERE otkazano IS NULL`. Drugi upis baza odbije, a aplikacija vrati 409 i poruku da odabere drugo vrijeme. Otkazani termin se odmah oslobađa.
 - Razmak termina je fiksan (npr. 30 min) i svaki paket mora stati u njega, pa jedna rezervacija uvijek zauzima točno jedno mjesto.
 - Javni link je nasumični token (32 bajta). Kod za otkazivanje se u bazi čuva samo kao SHA-256 hash.
 - Najviše 2 aktivna termina po emailu i skriveno polje protiv botova.
@@ -213,7 +211,7 @@ Kako je riješeno:
 
 ## Testovi i CI
 
-- **108 backend testova** pokreće se na pravoj PostgreSQL bazi: prijava i tokeni, izolacija tvrtki, financije, statusi, ugovor, rezervacije termina (dvostruka rezervacija, rokovi, otkazivanje, kartice za poruke)
+- 108 backend testova pokreće se na pravoj PostgreSQL bazi: prijava i tokeni, izolacija tvrtki, financije, statusi, ugovor, rezervacije termina (dvostruka rezervacija, rokovi, otkazivanje, kartice za poruke)
 - frontend testovi u Vitestu (prijava i osvježavanje tokena, servisi)
 - GitHub Actions na svaku promjenu pokrene backend testove i frontend build; grana `main` prima samo promjene koje prođu
 

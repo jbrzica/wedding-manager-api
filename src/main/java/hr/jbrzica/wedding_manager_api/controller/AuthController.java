@@ -3,7 +3,9 @@ package hr.jbrzica.wedding_manager_api.controller;
 import hr.jbrzica.wedding_manager_api.dto.*;
 import hr.jbrzica.wedding_manager_api.security.RefreshKolacic;
 import hr.jbrzica.wedding_manager_api.security.RefreshTokenServis;
+import hr.jbrzica.wedding_manager_api.security.RegistracijaLimiter;
 import hr.jbrzica.wedding_manager_api.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -17,11 +19,14 @@ public class AuthController {
     private final AuthService authService;
     private final RefreshTokenServis refreshTokenServis;
     private final RefreshKolacic kolacic;
+    private final RegistracijaLimiter registracijaLimiter;
 
-    public AuthController(AuthService authService, RefreshTokenServis refreshTokenServis, RefreshKolacic kolacic) {
+    public AuthController(AuthService authService, RefreshTokenServis refreshTokenServis, RefreshKolacic kolacic,
+                          RegistracijaLimiter registracijaLimiter) {
         this.authService = authService;
         this.refreshTokenServis = refreshTokenServis;
         this.kolacic = kolacic;
+        this.registracijaLimiter = registracijaLimiter;
     }
 
     @GetMapping("/postavke")
@@ -31,7 +36,11 @@ public class AuthController {
 
     @PostMapping("/registracija")
     @ResponseStatus(HttpStatus.CREATED)
-    public PorukaResponse registracija(@Valid @RequestBody RegistracijaRequest request) {
+    public PorukaResponse registracija(@Valid @RequestBody RegistracijaRequest request, HttpServletRequest zahtjev) {
+        // Iza Railwayeva proxyja getRemoteAddr() je stvarna adresa klijenta (server.forward-headers-strategy=framework)
+        if (authService.postavke().registracijaOtvorena()) {
+            registracijaLimiter.provjeriIZapisi(zahtjev.getRemoteAddr());
+        }
         return authService.registracija(request);
     }
 

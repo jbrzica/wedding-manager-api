@@ -2,7 +2,7 @@
 
 Web aplikacija za fotografe vjenčanja: vjenčanja po datumima, mladenci, raspored dana, ekipa, paketi, uplate i zarada po vjenčanju, te online rezervacija termina za kratka fotografiranja (npr. božićno).
 
-Aplikacija radi na [app.brzicaweddings.com](https://app.brzicaweddings.com) i koristi je naš obiteljski fotografski studio. U njoj su svi ugovori za vjenčanja 2027. i 2028., a klijenti preko nje sami rezerviraju termine za božićno fotografiranje. Prije toga su se vjenčanja vodila na papiru, a termini dogovarali porukama.
+Aplikacija radi na [app.brzicaweddings.com](https://app.brzicaweddings.com) i svakodnevno je koriste dva fotografska obrta, među njima naš obiteljski studio. U njoj su svi naši ugovori za vjenčanja 2027. i 2028., a klijenti preko nje sami rezerviraju termine za božićno fotografiranje. Prije toga su se vjenčanja vodila na papiru, a termini dogovarali porukama.
 
 Razvijao sam je uz AI asistenta (Claude Code). Moj dio posla su zahtjevi s korisnicima, odluke o tome što aplikacija radi, testiranje u stvarnoj upotrebi, objava i održavanje. Na ovom kodu sada učim Javu i Spring Boot.
 
@@ -64,6 +64,8 @@ Dokumentacija i testiranje API-ja: **http://localhost:8080/swagger-ui.html**
 |---|---|---|
 | `JWT_TAJNA` | da | Base64, najmanje 32 bajta (npr. `openssl rand -base64 48`); bez nje se aplikacija ne pokrene |
 | `REGISTRACIJA_OTVORENA` | ne | `true` dopušta registraciju novih tvrtki; zadano je zatvoreno |
+| `REGISTRACIJA_MAX_PO_ADRESI` | ne | Najviše registracija na sat s iste IP adrese; zadano 3 |
+| `REGISTRACIJA_MAX_NA_DAN` | ne | Najviše registracija na dan ukupno; zadano 20 |
 | `SWAGGER_UKLJUCEN` | ne | `true` uključuje Swagger; zadano je isključen |
 
 Gašenje:
@@ -83,6 +85,7 @@ Svaki korisnik pripada jednoj tvrtki i vidi samo njezine podatke (vjenčanja, pa
 
 | Metoda | Putanja | Opis |
 |---|---|---|
+| GET | `/api/auth/postavke` | Je li registracija otvorena (prikazuje se gumb na prijavi) |
 | POST | `/api/auth/registracija` | Nova tvrtka i vlasnik |
 | POST | `/api/auth/potvrdi-email` | Potvrda emaila šifrom, vraća token |
 | POST | `/api/auth/ponovno-posalji-kod` | Nova šifra za potvrdu |
@@ -178,6 +181,7 @@ Sve greške vraćaju isti oblik:
 | 403 | Nemate pravo (npr. samo vlasnik smije pozivati članove) |
 | 404 | Zapis ne postoji ili pripada drugoj tvrtki |
 | 409 | Baza odbila zapis (npr. brisanje paketa koji se koristi na vjenčanju) |
+| 429 | Previše zahtjeva (krive lozinke, šifre ili registracije u kratkom vremenu) |
 
 ## Online rezervacija termina
 
@@ -205,14 +209,15 @@ Kako je riješeno:
 - JWT pristupni token s kratkim trajanjem i refresh token u `HttpOnly` kolačiću, s rotacijom i otkrivanjem ponovne upotrebe
 - lozinke i šifre samo kao BCrypt hash, ograničenje pokušaja prijave i slanja šifri
 - svaka tvrtka vidi samo svoje podatke: tuđi zapis vraća 404, ne 403, da se ne otkrije da postoji
-- registracija novih tvrtki zatvorena (`REGISTRACIJA_OTVORENA`), Swagger isključen na serveru
+- registracija novih tvrtki uključuje se varijablom (`REGISTRACIJA_OTVORENA`); dok je otvorena, dopuštene su najviše 3 registracije na sat s iste IP adrese i 20 na dan ukupno, pa se preko aplikacije ne može slati gomila mailova
+- Swagger isključen na serveru
 - sigurnosna zaglavlja (CSP `frame-ancestors`, Referrer-Policy, Permissions-Policy)
 - preusmjeravanja i linkovi u mailovima uvijek koriste adresu iz postavki, nikad adresu iz zahtjeva
 
 ## Testovi i CI
 
-- 108 backend testova pokreće se na pravoj PostgreSQL bazi: prijava i tokeni, izolacija tvrtki, financije, statusi, ugovor, rezervacije termina (dvostruka rezervacija, rokovi, otkazivanje, kartice za poruke)
-- frontend testovi u Vitestu (prijava i osvježavanje tokena, servisi)
+- 112 backend testova, većina na pravoj PostgreSQL bazi: prijava i tokeni, ograničenja prijave i registracije, izolacija tvrtki, financije, statusi, ugovor, rezervacije termina (dvostruka rezervacija, rokovi, otkazivanje, kartice za poruke)
+- 24 frontend testa u Vitestu (prijava i osvježavanje tokena, servisi)
 - GitHub Actions na svaku promjenu pokrene backend testove i frontend build; grana `main` prima samo promjene koje prođu
 
 ```bash

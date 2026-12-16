@@ -1,5 +1,6 @@
 package hr.jbrzica.wedding_manager_api.security;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -34,6 +35,7 @@ public class RegistracijaLimiter {
     private final Map<String, Deque<Instant>> poAdresi = new HashMap<>();
     private final Deque<Instant> sve = new ArrayDeque<>();
 
+    @Autowired
     public RegistracijaLimiter(@Value("${app.registracija.max-po-adresi-na-sat:3}") int maxPoAdresi,
                                @Value("${app.registracija.max-na-dan:20}") int maxNaDan) {
         this(maxPoAdresi, maxNaDan, Clock.systemUTC());

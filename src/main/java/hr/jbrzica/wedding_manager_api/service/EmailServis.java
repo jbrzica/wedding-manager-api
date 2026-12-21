@@ -2,6 +2,8 @@ package hr.jbrzica.wedding_manager_api.service;
 
 import jakarta.mail.internet.AddressException;
 import jakarta.mail.internet.InternetAddress;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.mail.MailSendException;
@@ -9,6 +11,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.util.List;
 import java.util.Map;
@@ -19,6 +22,8 @@ import java.util.Map;
  */
 @Service
 public class EmailServis {
+
+    private static final Logger log = LoggerFactory.getLogger(EmailServis.class);
 
     private final JavaMailSender mailSender;
     private final String posiljatelj;
@@ -107,9 +112,22 @@ public class EmailServis {
                     .body(tijelo)
                     .retrieve()
                     .toBodilessEntity();
+        } catch (RestClientResponseException e) {
+            // Brevo u tijelu odgovora kaže zašto je odbio (npr. nepoznata IP adresa, istekao ključ, potrošen limit)
+            log.warn("Brevo odbio mail: HTTP {} {}", e.getStatusCode().value(), skrati(e.getResponseBodyAsString()));
+            throw new MailSendException("Brevo nije poslao mail", e);
         } catch (RestClientException e) {
+            log.warn("Brevo nedostupan: {}", e.getMessage());
             // MailException -> GlobalExceptionHandler vraća 503 "Mail se trenutno ne može poslati"
             throw new MailSendException("Brevo nije poslao mail", e);
         }
+    }
+
+    // Tijelo greške ide u log, pa ga skratimo da log ne naraste
+    private static String skrati(String tekst) {
+        if (tekst == null) {
+            return "";
+        }
+        return tekst.length() > 300 ? tekst.substring(0, 300) : tekst;
     }
 }
